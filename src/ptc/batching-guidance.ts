@@ -752,7 +752,7 @@ export function violationsOf(shape: ProgramShape): ProgramViolations {
 export type BatchingCategory = 'plan' | 'bypass' | 'shape'
 
 /** Delivery priority when one program breaks several categories at once. */
-export const CATEGORY_PRIORITY: readonly BatchingCategory[] = Object.freeze(['bypass', 'plan', 'shape'])
+export const CATEGORY_PRIORITY: readonly BatchingCategory[] = Object.freeze(['bypass', 'shape'])
 
 /** One notice to deliver, attributed to the category that earned it. */
 export interface ProgramNotice {
@@ -788,13 +788,6 @@ export interface ProgramLatch {
  * @returns the model-facing text, without the plugin-context envelope.
  */
 export function noticeText(category: BatchingCategory, surface: GuidanceSurface): string {
-  if (category === 'plan') {
-    return [
-      'Your last program did not open with a plan line.',
-      'Start the next program on its first line with `// plan: <operation>; <operation>`, one entry per tool call.',
-      'A plan comment further down does not count.',
-    ].join('\n')
-  }
   if (category === 'bypass') {
     // Every line names only what this scope publishes: a hardcoded tool list would
     // contradict the sentence that explains the scope two lines below it.
@@ -822,7 +815,7 @@ export function noticeText(category: BatchingCategory, surface: GuidanceSurface)
   return [
     'Your last program spent a round trip on a single operation.',
     'Put independent operations in one program under `Promise.all`; keep a dependent call as a second `await` in the same program.',
-    'This is read from the program text alone: a loop or map counts as one dispatch site, so state the intended shape in the plan line.',
+    'This is read from the program text alone: a loop or map counts as one dispatch site, so state the intended shape in your reasoning.',
   ].join('\n')
 }
 
@@ -866,10 +859,3 @@ export function createProgramLatch(surfaceOf: (agent: Agent) => GuidanceSurface)
     },
     isArmed(agent, category) { return stateFor(agent).armed[category] },
     stats(agent) {
-      const state = stateFor(agent)
-      const { plan, bypass, shape } = state.sent
-      return { turn: state.turn, plan, bypass, shape, total: plan + bypass + shape }
-    },
-    forget(agent) { states.delete(agent) },
-  }
-}

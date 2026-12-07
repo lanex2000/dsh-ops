@@ -33,16 +33,10 @@ the whole program before any line runs.
 - **danger-full-access**: the widest tier. Never send `sandbox_permissions` or
   `justification`: no wider target exists, and any value invents one.
 
-## Step 0 - the plan line
+## Step 0 - start with the code
 
-Declare the intended calls on the first line of every program:
-
-```ts
-// plan: <operation>; <operation>; <operation>
-```
-
-Use one entry per tool call; a full-width semicolon also separates entries. The plan
-must be the first line of the program, before code or blank lines.
+No plan header line: state intent in your reasoning, then begin the program with the
+code that does the work.
 
 ## Step 1 - split by dependency
 
@@ -52,7 +46,7 @@ SDK loading requires a separate program before using the new bindings.
 
 ## Step 2 - reconcile
 
-Compare planned and actual calls. A one-entry plan is valid when its result determines
+Compare intended and actual calls. A one-entry intent is valid when its result determines
 the next operation.
 
 ## Step 3 - load before you call
@@ -62,7 +56,6 @@ ops_inspect_local_file; load absent names only. Loading takes effect on the NEXT
 never in the one that requested it:
 
 ```ts
-// plan: load glob/read_files/stat; read the manifest head with the resident reader
 const [load, head] = await Promise.all([
   tools.ops_load_sdk({ tools: ["glob", "read_files", "stat"] }),
   tools.ops_inspect_local_file({ path: "package.json", limit: 30 }),
@@ -77,7 +70,6 @@ selected in this live scope. Some host PTC runtimes retain bindings between call
 ## Trajectory 1 - reconnaissance: independent probes in one program
 
 ```ts
-// plan: top-level directory list; source file list; manifest head
 const [dirs, src, manifest] = await Promise.all([
   tools.ops_glob({ pattern: ["*"], kind: "directory", outputMode: "paths", limit: 40 }),
   tools.ops_glob({ pattern: ["src/**/*.ts"], outputMode: "paths", limit: 60 }),
@@ -101,7 +93,6 @@ Read-files contains per-file results in `data.items`, with lines in each file's
 ## Trajectory 2 - search, then read the hits: one dependency, then a fan-out
 
 ```ts
-// plan: find the batching sites; read the first five files
 const hits = await tools.ops_grep({ pattern: "batchingGuidance", glob: ["**/*.ts"],
   outputMode: "files_with_matches", limit: 50 })
 const files = (hits.data?.items ?? []).map(item => item.path).slice(0, 5)
@@ -124,7 +115,6 @@ __DSH_OUTPUT__({
 ## Trajectory 3 - a verified edit: revision first, patch second
 
 ```ts
-// plan: read the revision; read the surrounding context; patch against that revision
 const [stat, context] = await Promise.all([
   tools.ops_stat({ path: "src/policy.ts" }),
   tools.ops_inspect_local_file({ path: "src/policy.ts", offset: 1, limit: 20 }),
@@ -145,7 +135,6 @@ if (stat.status !== "completed" || !stat.data.revision) {
 ## Trajectory 4 - paging: a loop is still one program
 
 ```ts
-// plan: read every page of the event log until it reports complete
 const rows = []
 let offset = 1
 let complete = false
@@ -169,7 +158,6 @@ Advance by nextOffset, never by page count, and stop when the result reports com
 
 | Mistake | Correct approach |
 |---|---|
-| No plan line, or one that is not the first line | Open every program with it |
 | Dependent calls inside Promise.all | await the dependency first, then fan out |
 | More than 128 dispatches in one program | slice(0, 128) before mapping, continue in the next program |
 | Returning the whole payload | Return only the fields the next step needs |
